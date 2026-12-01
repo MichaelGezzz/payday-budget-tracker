@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Payday Budget Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f4f6f3;
+        --surface: #ffffff;
+        --surface-2: #eef1ec;
+        --ink: #17211a;
+        --ink-soft: #4c5a50;
+        --line: #d8ded6;
+        --green: #1e7a3c;
+        --green-strong: #145c2b;
+        --green-soft: #e2f1e5;
+        --amber: #9a6200;
+        --amber-soft: #fdf0d3;
+        --red: #b3261e;
+        --red-soft: #fbe3e1;
+        --focus: #145c2b;
+        --shadow: 0 1px 2px rgba(23, 33, 26, 0.06), 0 4px 14px rgba(23, 33, 26, 0.05);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #121714;
+          --surface: #1b211d;
+          --surface-2: #232a25;
+          --ink: #eef3ee;
+          --ink-soft: #a9b8ac;
+          --line: #333d35;
+          --green: #4cc06e;
+          --green-strong: #7ed79a;
+          --green-soft: #1d3324;
+          --amber: #f0b64a;
+          --amber-soft: #3a2f14;
+          --red: #ff8a80;
+          --red-soft: #3d201d;
+          --focus: #7ed79a;
+          --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 14px rgba(0, 0, 0, 0.25);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Libre Franklin", system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 16px;
+        line-height: 1.5;
+      }
+      .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 20px 16px 56px; }
+
+      header { margin: 8px 0 18px; }
+      h1 { font-size: clamp(28px, 6vw, 40px); line-height: 1.1; margin: 0 0 8px; font-weight: 800; letter-spacing: -0.02em; }
+      .lede { margin: 0; color: var(--ink-soft); font-size: 17px; max-width: 34em; }
+      .session-note {
+        margin: 14px 0 0; padding: 10px 14px;
+        background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
+        font-size: 14px; color: var(--ink-soft);
+      }
+      .session-note strong { color: var(--ink); }
+
+      section { margin-top: 28px; }
+      h2 { font-size: 20px; margin: 0 0 12px; font-weight: 700; letter-spacing: -0.01em; }
+      h3 { font-size: 16px; margin: 0 0 8px; font-weight: 700; }
+
+      .card {
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 14px; box-shadow: var(--shadow); padding: 18px;
+      }
+
+      /* Status banner */
+      .status {
+        border-radius: 14px; padding: 16px 18px; border: 1px solid;
+        display: flex; gap: 12px; align-items: flex-start;
+      }
+      .status .dot { flex: none; width: 14px; height: 14px; border-radius: 50%; margin-top: 5px; }
+      .status p { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.3; }
+      .status small { display: block; margin-top: 3px; font-size: 14px; font-weight: 400; }
+      .status.ok { background: var(--green-soft); border-color: var(--green); color: var(--ink); }
+      .status.ok .dot { background: var(--green); }
+      .status.low { background: var(--amber-soft); border-color: var(--amber); color: var(--ink); }
+      .status.low .dot { background: var(--amber); }
+      .status.out { background: var(--red-soft); border-color: var(--red); color: var(--ink); }
+      .status.out .dot { background: var(--red); }
+
+      /* Totals */
+      .totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+      .total-box { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px; }
+      .total-box .label { font-size: 13px; font-weight: 600; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.04em; }
+      .total-box .value { font-size: clamp(22px, 5.5vw, 30px); font-weight: 600; margin-top: 2px; }
+      .total-box.left-box .value { color: var(--green-strong); }
+      .total-box.left-box.negative .value { color: var(--red); }
+
+      .bar-wrap { margin-top: 14px; }
+      .bar-head { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--ink-soft); margin-bottom: 6px; }
+      .bar-head strong { color: var(--ink); }
+      .bar { height: 16px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+      .bar-fill { height: 100%; width: 0%; background: var(--green); border-radius: 999px; transition: width 0.35s ease, background-color 0.35s ease; }
+      .bar-fill.low { background: var(--amber); }
+      .bar-fill.out { background: var(--red); }
+
+      /* Forms */
+      label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+      input, select {
+        width: 100%; font: inherit; color: var(--ink);
+        background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+        padding: 10px 12px; min-height: 44px;
+      }
+      input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible {
+        outline: 3px solid var(--focus); outline-offset: 2px;
+      }
+      .pay-row { display: flex; gap: 10px; align-items: end; }
+      .pay-row .grow { flex: 1; }
+      .form-grid { display: grid; grid-template-columns: 1fr 130px; gap: 10px; }
+      .form-grid .full { grid-column: 1 / -1; }
+      .form-actions { margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+      button {
+        font: inherit; font-weight: 600; cursor: pointer;
+        min-height: 44px; padding: 10px 18px; border-radius: 10px;
+        border: 1px solid transparent;
+      }
+      .btn-primary { background: var(--green-strong); color: #ffffff; }
+      @media (prefers-color-scheme: dark) { .btn-primary { color: #0d140e; background: var(--green); } }
+      .btn-primary:active { transform: translateY(1px); }
+      .btn-ghost { background: var(--surface); border-color: var(--line); color: var(--ink); }
+      .btn-small { min-height: 38px; padding: 6px 12px; font-size: 14px; border-radius: 8px; }
+      .btn-danger { color: var(--red); }
+
+      .error { display: none; margin: 10px 0 0; color: var(--red); font-size: 14px; font-weight: 600; }
+      .error.show { display: block; }
+
+      /* Bills list */
+      .bill-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+      .bill {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+        box-shadow: var(--shadow); padding: 12px 14px;
+        display: flex; align-items: center; gap: 12px;
+      }
+      .bill-main { flex: 1; min-width: 0; }
+      .bill-name { font-weight: 700; overflow-wrap: anywhere; }
+      .bill-cat {
+        display: inline-block; margin-top: 2px; font-size: 12px; font-weight: 600;
+        background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px;
+        color: var(--ink-soft);
+      }
+      .bill-amount { font-size: 18px; font-weight: 600; white-space: nowrap; }
+      .bill-actions { display: flex; gap: 6px; flex: none; }
+      .bill-edit { display: none; width: 100%; }
+      .bill.editing { flex-direction: column; align-items: stretch; }
+      .bill.editing .bill-view { display: none; }
+      .bill.editing .bill-edit { display: block; }
+      .bill-view { display: flex; align-items: center; gap: 12px; width: 100%; }
+      .empty { color: var(--ink-soft); padding: 14px; border: 1px dashed var(--line); border-radius: 12px; text-align: center; }
+
+      /* Activity log */
+      .log-list { list-style: none; margin: 0; padding: 0; }
+      .log-list li {
+        display: flex; justify-content: space-between; gap: 14px;
+        padding: 9px 2px; border-bottom: 1px solid var(--line); font-size: 15px;
+      }
+      .log-list li:last-child { border-bottom: none; }
+      .log-time { color: var(--ink-soft); font-size: 13px; white-space: nowrap; padding-top: 2px; }
+      .log-empty { color: var(--ink-soft); font-size: 15px; margin: 0; }
+
+      /* About */
+      .about p { margin: 0 0 12px; }
+      .about p:last-child { margin-bottom: 0; }
+      .worked {
+        background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px;
+        padding: 14px 16px; margin: 14px 0;
+      }
+      .worked .step { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 16px; }
+      .worked .step + .step { border-top: 1px solid var(--line); }
+      .worked .step .res { font-weight: 600; white-space: nowrap; }
+      .worked .step.final .res { color: var(--green-strong); }
+      blockquote {
+        margin: 14px 0; padding: 4px 0 4px 16px; border-left: 4px solid var(--green);
+        font-size: 17px; font-style: italic;
+      }
+      .byline { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 14px; }
+      .byline strong { color: var(--ink); }
+
+      .download-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+      .download-row p { margin: 0; color: var(--ink-soft); font-size: 14px; flex: 1; min-width: 200px; }
+
+      @media (max-width: 560px) {
+        .totals { grid-template-columns: 1fr 1fr; }
+        .total-box.left-box { grid-column: 1 / -1; }
+        .form-grid { grid-template-columns: 1fr 1fr; }
+        .bill { padding: 12px; }
+        .bill-actions { flex-direction: column; }
+        .bill-actions .btn-small { min-width: 76px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .bar-fill { transition: none; }
+        .btn-primary:active { transform: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>Payday Budget Tracker</h1>
+        <p class="lede">See what&rsquo;s left after rent and bills &mdash; before payday arrives. Enter your pay, add your bills, and watch the money left update as you go.</p>
+        <p class="session-note"><strong>Heads up:</strong> changes are kept in memory for this session only. Reload the page and it resets to the sample numbers below.</p>
+      </header>
+
+      <!-- Status -->
+      <div class="status ok" id="statusBanner" role="status" aria-live="polite">
+        <span class="dot" aria-hidden="true"></span>
+        <div>
+          <p id="statusText">You have money left</p>
+          <small id="statusSub"></small>
+        </div>
+      </div>
+
+      <!-- Totals -->
+      <section aria-label="Budget totals">
+        <div class="totals">
+          <div class="total-box">
+            <div class="label">Total pay</div>
+            <div class="value mono" id="totalPay">$0.00</div>
+          </div>
+          <div class="total-box">
+            <div class="label">Total bills</div>
+            <div class="value mono" id="totalBills">$0.00</div>
+          </div>
+          <div class="total-box left-box" id="leftBox">
+            <div class="label">Money left</div>
+            <div class="value mono" id="moneyLeft">$0.00</div>
+          </div>
+        </div>
+        <div class="card bar-wrap">
+          <div class="bar-head">
+            <span><strong id="pctSpent">0%</strong> of pay spent on bills</span>
+            <span class="mono" id="barAmounts"></span>
+          </div>
+          <div class="bar" role="progressbar" id="spendBar" aria-label="Share of pay spent on bills" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="bar-fill" id="barFill"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pay -->
+      <section aria-labelledby="payHeading">
+        <h2 id="payHeading">Your pay for this cycle</h2>
+        <div class="card">
+          <form id="payForm" novalidate>
+            <div class="pay-row">
+              <div class="grow">
+                <label for="payInput">Pay amount ($)</label>
+                <input id="payInput" class="mono" type="number" inputmode="decimal" min="0" step="0.01" value="1000" />
+              </div>
+              <button type="submit" class="btn-primary">Set pay</button>
+            </div>
+            <p class="error" id="payError">Enter a pay amount of $0 or more.</p>
+          </form>
+        </div>
+      </section>
+
+      <!-- Add a bill -->
+      <section aria-labelledby="addHeading">
+        <h2 id="addHeading">Add a bill or expense</h2>
+        <div class="card">
+          <form id="addForm" novalidate>
+            <div class="form-grid">
+              <div class="full">
+                <label for="billName">Name</label>
+                <input id="billName" type="text" placeholder="e.g. Electric bill" autocomplete="off" />
+              </div>
+              <div>
+                <label for="billAmount">Amount ($)</label>
+                <input id="billAmount" class="mono" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" />
+              </div>
+              <div>
+                <label for="billCategory">Category</label>
+                <select id="billCategory">
+                  <option>Rent</option>
+                  <option>Groceries</option>
+                  <option selected>Bills</option>
+                  <option>Transport</option>
+                  <option>Other</option>
+                </select>
+              </div>
+            </div>
+            <p class="error" id="addError">Give the bill a name and an amount of $0 or more.</p>
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">Add bill</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Bills list -->
+      <section aria-labelledby="billsHeading">
+        <h2 id="billsHeading">Your bills</h2>
+        <ul class="bill-list" id="billList"></ul>
+        <p class="empty" id="billsEmpty" hidden>No bills yet. Add your first one above.</p>
+      </section>
+
+      <!-- Download -->
+      <section aria-labelledby="downloadHeading">
+        <h2 id="downloadHeading">Save your budget</h2>
+        <div class="card download-row">
+          <p>Download this budget as a CSV file you can open in a spreadsheet.</p>
+          <button type="button" class="btn-ghost" id="downloadBtn">Download CSV</button>
+        </div>
+      </section>
+
+      <!-- Activity log -->
+      <section aria-labelledby="logHeading">
+        <h2 id="logHeading">Recent activity</h2>
+        <div class="card">
+          <ul class="log-list" id="logList"></ul>
+          <p class="log-empty" id="logEmpty">Nothing yet this session.</p>
+        </div>
+      </section>
+
+      <!-- About -->
+      <section aria-labelledby="aboutHeading" class="about">
+        <h2 id="aboutHeading">About this project</h2>
+        <div class="card">
+          <h3>What I built</h3>
+          <p>A single-page payday budget tracker in plain HTML, CSS, and JavaScript. You enter your pay, add bills by name, amount, and category, and the page works out the totals, shows how much of your pay is spent as a bar, warns you when money is running low, keeps a log of recent changes, and can download the budget as a CSV.</p>
+          <h3>One problem I solved</h3>
+          <blockquote>&ldquo;I was running out of money before payday, so I built a tracker that shows what&rsquo;s left after rent and bills, before payday arrives.&rdquo;</blockquote>
+          <h3>The math, step by step</h3>
+          <p>This is the subtraction I learned first &mdash; take one bill away at a time and watch what&rsquo;s left:</p>
+          <div class="worked" aria-label="Worked example">
+            <div class="step"><span class="mono">Pay &nbsp;$1,000</span><span class="res mono">$1,000 left</span></div>
+            <div class="step"><span class="mono">&minus; Rent &nbsp;$650</span><span class="res mono">$350 left</span></div>
+            <div class="step final"><span class="mono">&minus; Groceries &nbsp;$150</span><span class="res mono">$200 left</span></div>
+          </div>
+          <p>Pay $1,000 minus rent $650 is $350 left. Then $350 minus groceries $150 is $200 left. The tracker does that same step-by-step math for every bill you add.</p>
+          <p class="byline">Built by <strong>Michael Goodwin</strong> &mdash; learning JavaScript &middot; TestOut Certified Network Pro (December 2020). Project 2 in my portfolio, after the Inventory Tracker.</p>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var CATEGORIES = ["Rent", "Groceries", "Bills", "Transport", "Other"];
+
+        var state = {
+          pay: 1000,
+          bills: [
+            { id: 1, name: "Rent", amount: 650, category: "Rent" },
+            { id: 2, name: "Groceries", amount: 150, category: "Groceries" },
+            { id: 3, name: "Phone", amount: 50, category: "Bills" }
+          ],
+          nextId: 4,
+          log: []
+        };
+
+        var els = {
+          statusBanner: document.getElementById("statusBanner"),
+          statusText: document.getElementById("statusText"),
+          statusSub: document.getElementById("statusSub"),
+          totalPay: document.getElementById("totalPay"),
+          totalBills: document.getElementById("totalBills"),
+          moneyLeft: document.getElementById("moneyLeft"),
+          leftBox: document.getElementById("leftBox"),
+          pctSpent: document.getElementById("pctSpent"),
+          barAmounts: document.getElementById("barAmounts"),
+          spendBar: document.getElementById("spendBar"),
+          barFill: document.getElementById("barFill"),
+          billList: document.getElementById("billList"),
+          billsEmpty: document.getElementById("billsEmpty"),
+          logList: document.getElementById("logList"),
+          logEmpty: document.getElementById("logEmpty")
+        };
+
+        var moneyFmt = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+        function fmt(n) { return moneyFmt.format(n); }
+        function round2(n) { return Math.round(n * 100) / 100; }
+
+        function totals() {
+          var billsTotal = 0;
+          state.bills.forEach(function (b) { billsTotal += b.amount; });
+          billsTotal = round2(billsTotal);
+          return { bills: billsTotal, left: round2(state.pay - billsTotal) };
+        }
+
+        function nowTime() {
+          return new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+        }
+
+        function addLog(text) {
+          state.log.unshift({ text: text, time: nowTime() });
+          if (state.log.length > 12) state.log.length = 12;
+          renderLog();
+        }
+
+        function renderLog() {
+          els.logList.innerHTML = "";
+          els.logEmpty.style.display = state.log.length ? "none" : "block";
+          state.log.forEach(function (entry) {
+            var li = document.createElement("li");
+            var span = document.createElement("span");
+            span.textContent = entry.text;
+            var time = document.createElement("span");
+            time.className = "log-time mono";
+            time.textContent = entry.time;
+            li.appendChild(span);
+            li.appendChild(time);
+            els.logList.appendChild(li);
+          });
+        }
+
+        function statusFor(left) {
+          if (left <= 0) return { key: "out", text: "Out of money before payday \u2014 review bills" };
+          if (left < 100) return { key: "low", text: "Running low \u2014 be careful" };
+          return { key: "ok", text: "You have money left" };
+        }
+
+        function render() {
+          var t = totals();
+          var status = statusFor(t.left);
+          var pct = state.pay > 0 ? Math.round((t.bills / state.pay) * 100) : (t.bills > 0 ? 100 : 0);
+          var pctClamped = Math.max(0, Math.min(100, pct));
+
+          els.totalPay.textContent = fmt(state.pay);
+          els.totalBills.textContent = fmt(t.bills);
+          els.moneyLeft.textContent = fmt(t.left);
+          els.leftBox.classList.toggle("negative", t.left < 0);
+
+          els.statusBanner.className = "status " + status.key;
+          els.statusText.textContent = status.text;
+          els.statusSub.textContent = t.left > 0
+            ? fmt(t.left) + " left after " + fmt(t.bills) + " in bills."
+            : "Bills are " + fmt(t.bills) + " against " + fmt(state.pay) + " in pay.";
+
+          els.pctSpent.textContent = pct + "%";
+          els.barAmounts.textContent = fmt(t.bills) + " of " + fmt(state.pay);
+          els.barFill.style.width = pctClamped + "%";
+          els.barFill.className = "bar-fill" + (status.key === "ok" ? "" : " " + status.key);
+          els.spendBar.setAttribute("aria-valuenow", String(pctClamped));
+
+          renderBills();
+        }
+
+        function categoryOptions(selected) {
+          return CATEGORIES.map(function (c) {
+            return '<option' + (c === selected ? " selected" : "") + '>' + c + "</option>";
+          }).join("");
+        }
+
+        function renderBills() {
+          els.billList.innerHTML = "";
+          els.billsEmpty.hidden = state.bills.length > 0;
+          state.bills.forEach(function (bill) {
+            var li = document.createElement("li");
+            li.className = "bill";
+            li.setAttribute("data-id", String(bill.id));
+
+            var view = document.createElement("div");
+            view.className = "bill-view";
+            view.innerHTML =
+              '<div class="bill-main">' +
+                '<div class="bill-name"></div>' +
+                '<span class="bill-cat"></span>' +
+              "</div>" +
+              '<div class="bill-amount mono"></div>' +
+              '<div class="bill-actions">' +
+                '<button type="button" class="btn-ghost btn-small" data-action="edit">Edit</button>' +
+                '<button type="button" class="btn-ghost btn-small btn-danger" data-action="remove">Remove</button>' +
+              "</div>";
+            view.querySelector(".bill-name").textContent = bill.name;
+            view.querySelector(".bill-cat").textContent = bill.category;
+            view.querySelector(".bill-amount").textContent = fmt(bill.amount);
+
+            var edit = document.createElement("form");
+            edit.className = "bill-edit";
+            edit.setAttribute("novalidate", "");
+            edit.innerHTML =
+              '<div class="form-grid">' +
+                '<div class="full"><label>Name</label><input type="text" class="edit-name" autocomplete="off" /></div>' +
+                '<div><label>Amount ($)</label><input type="number" class="edit-amount mono" inputmode="decimal" min="0" step="0.01" /></div>' +
+                '<div><label>Category</label><select class="edit-category">' + categoryOptions(bill.category) + "</select></div>" +
+              "</div>" +
+              '<p class="error edit-error">Give the bill a name and an amount of $0 or more.</p>' +
+              '<div class="form-actions">' +
+                '<button type="submit" class="btn-primary btn-small">Save</button>' +
+                '<button type="button" class="btn-ghost btn-small" data-action="cancel">Cancel</button>' +
+              "</div>";
+            edit.querySelector(".edit-name").value = bill.name;
+            edit.querySelector(".edit-amount").value = bill.amount;
+
+            li.appendChild(view);
+            li.appendChild(edit);
+            els.billList.appendChild(li);
+          });
+        }
+
+        /* Pay form */
+        document.getElementById("payForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var input = document.getElementById("payInput");
+          var err = document.getElementById("payError");
+          var val = parseFloat(input.value);
+          if (isNaN(val) || val < 0) { err.classList.add("show"); input.focus(); return; }
+          err.classList.remove("show");
+          state.pay = round2(val);
+          addLog("Pay set to " + fmt(state.pay));
+          render();
+        });
+
+        /* Add bill form */
+        document.getElementById("addForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var nameEl = document.getElementById("billName");
+          var amtEl = document.getElementById("billAmount");
+          var catEl = document.getElementById("billCategory");
+          var err = document.getElementById("addError");
+          var name = nameEl.value.trim();
+          var amt = parseFloat(amtEl.value);
+          if (!name || isNaN(amt) || amt < 0) { err.classList.add("show"); return; }
+          err.classList.remove("show");
+          var bill = { id: state.nextId++, name: name, amount: round2(amt), category: catEl.value };
+          state.bills.push(bill);
+          addLog("Added " + bill.name + " \u2014 " + fmt(bill.amount) + " (" + bill.category + ")");
+          nameEl.value = "";
+          amtEl.value = "";
+          nameEl.focus();
+          render();
+        });
+
+        /* Bill list actions: edit / remove / save / cancel (event delegation) */
+        els.billList.addEventListener("click", function (e) {
+          var btn = e.target.closest("button[data-action]");
+          if (!btn) return;
+          var li = btn.closest(".bill");
+          var id = parseInt(li.getAttribute("data-id"), 10);
+          var bill = null;
+          state.bills.forEach(function (b) { if (b.id === id) bill = b; });
+          var action = btn.getAttribute("data-action");
+
+          if (action === "remove" && bill) {
+            state.bills = state.bills.filter(function (b) { return b.id !== id; });
+            addLog("Removed " + bill.name + " \u2014 " + fmt(bill.amount));
+            render();
+          } else if (action === "edit") {
+            var open = els.billList.querySelectorAll(".bill.editing");
+            open.forEach(function (other) { other.classList.remove("editing"); });
+            li.classList.add("editing");
+            var nameInput = li.querySelector(".edit-name");
+            nameInput.focus();
+            nameInput.select();
+          } else if (action === "cancel") {
+            li.classList.remove("editing");
+          }
+        });
+
+        els.billList.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var form = e.target;
+          var li = form.closest(".bill");
+          var id = parseInt(li.getAttribute("data-id"), 10);
+          var name = form.querySelector(".edit-name").value.trim();
+          var amt = parseFloat(form.querySelector(".edit-amount").value);
+          var cat = form.querySelector(".edit-category").value;
+          var err = form.querySelector(".edit-error");
+          if (!name || isNaN(amt) || amt < 0) { err.classList.add("show"); return; }
+          err.classList.remove("show");
+          state.bills.forEach(function (b) {
+            if (b.id === id) {
+              addLog("Edited " + b.name + " \u2192 " + name + " \u2014 " + fmt(round2(amt)) + " (" + cat + ")");
+              b.name = name;
+              b.amount = round2(amt);
+              b.category = cat;
+            }
+          });
+          render();
+        });
+
+        /* CSV download */
+        function csvCell(v) {
+          var s = String(v);
+          if (/[",\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+          return s;
+        }
+        document.getElementById("downloadBtn").addEventListener("click", function () {
+          var t = totals();
+          var rows = [
+            ["Payday Budget Tracker"],
+            ["Pay for this cycle", state.pay.toFixed(2)],
+            [],
+            ["Name", "Amount", "Category"]
+          ];
+          state.bills.forEach(function (b) {
+            rows.push([b.name, b.amount.toFixed(2), b.category]);
+          });
+          rows.push([]);
+          rows.push(["Total bills", t.bills.toFixed(2)]);
+          rows.push(["Money left", t.left.toFixed(2)]);
+          var csv = rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n");
+          var blob = new Blob([csv], { type: "text/csv" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "payday-budget.csv";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 500);
+          addLog("Downloaded budget as CSV");
+        });
+
+        addLog("Started with sample budget \u2014 pay " + fmt(state.pay));
+        render();
+      })();
+    </script>
+  </body>
+</html>
