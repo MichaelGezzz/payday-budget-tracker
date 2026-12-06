@@ -22,11 +22,13 @@ I was running out of money before payday, so I built a tracker that shows what's
 
 ## Live demo
 
-Add the live demo link here.
+https://michaelgezzz.github.io/payday-budget-tracker/
 
 ## Built by
 
 Michael Goodwin — Aspiring Junior Developer, learning JavaScript, TestOut Certified Network Pro (December 2020)
+
+Built while learning JavaScript, with guidance from Ziggy (Muse).
 
 ## Note
 
