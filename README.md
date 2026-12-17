@@ -33,3 +33,10 @@ Built while learning JavaScript, with guidance from Ziggy (Muse).
 ## Note
 
 Changes are in-memory for the session and reset to the sample budget on reload.
+
+
+## Copyright
+
+© 2026 Michael Goodwin. All rights reserved.
+
+This project is shared publicly as part of my portfolio so employers and other learners can view and try the demo. Please do not copy, redistribute, or present the code or written content as your own without my written permission.
